@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Caddie — AI coaching for Trackman golfers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d0c;
+    --bg-elevated: #111615;
+    --bg-card: #161c1b;
+    --bg-card-hover: #1c2322;
+    --line: #1f2826;
+    --line-bright: #2a3635;
+    --text: #e8ebe9;
+    --text-muted: #8a948f;
+    --text-faint: #5a6360;
+    --accent: #b8e986;
+    --accent-dim: #5a6e3c;
+    --accent-glow: rgba(184, 233, 134, 0.12);
+    --warn: #e8b48a;
+    --bad: #d97a6c;
+    --display: 'Fraunces', Georgia, serif;
+    --body: 'Manrope', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.35;
+    z-index: 1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 32px 28px 80px; position: relative; z-index: 2; }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+  }
+  .brand-mark {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 14px var(--accent-glow);
+    transform: translateY(-3px);
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+
+  .conn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--line-bright);
+    border-radius: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .conn-pill:hover { border-color: var(--accent-dim); color: var(--text); }
+  .conn-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-faint);
+  }
+  .conn-pill.live .conn-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:0.5;} 50%{opacity:1;} }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 32px;
+    margin-bottom: 48px;
+  }
+  .hero-text { padding-top: 12px; }
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .hero-title {
+    font-family: var(--display);
+    font-size: clamp(34px, 4vw, 52px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin-bottom: 18px;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero-sub {
+    color: var(--text-muted);
+    font-size: 16px;
+    max-width: 520px;
+  }
+
+  .hero-card {
+    background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-elevated) 100%);
+    border: 1px solid var(--line-bright);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: -30%; right: -20%;
+    width: 70%; height: 200%;
+    background: radial-gradient(ellipse, var(--accent-glow) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero-card-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .hero-card-body { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; position: relative; }
+  .hero-card-list { list-style: none; padding: 0; position: relative; }
+  .hero-card-list li {
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--line);
+    display: flex; gap: 10px;
+  }
+  .hero-card-list li::before {
+    content: '→';
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+
+  /* Main capture card */
+  .capture-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line-bright);
+    border-radius: 16px;
+    padding: 36px;
+    margin-bottom: 24px;
+  }
+  .section-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    margin-bottom: 8px;
+  }
+  .section-sub {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* Drop zone */
+  .drop-zone {
+    border: 1.5px dashed var(--line-bright);
+    border-radius: 12px;
+    padding: 56px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg-elevated);
+  }
+  .drop-zone:hover, .drop-zone.drag {
+    border-color: var(--accent-dim);
+    background: var(--bg-card-hover);
+  }
+  .drop-zone.drag { transform: scale(1.005); }
+  .drop-icon {
+    width: 38px; height: 38px;
+    margin: 0 auto 14px;
+    color: var(--text-muted);
+  }
+  .drop-title { font-weight: 500; font-size: 16px; margin-bottom: 4px; }
+  .drop-hint { color: var(--text-muted); font-size: 13px; }
+  .drop-divider { margin: 18px 0; color: var(--text-faint); font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .drop-options { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .drop-opt-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--line-bright);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: var(--body);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .drop-opt-btn:hover { border-color: var(--accent-dim); }
+
+  /* Preview & analysis */
+  .preview-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .preview-col, .analysis-col {
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .preview-img-wrap {
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .preview-img { width: 100%; display: block; }
+  .preview-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .preview-replace {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+  }
+  .preview-replace:hover { text-decoration: underline; }
+
+  /* Pipeline status */
+  .pipe-status {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .pipe-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-faint);
+    transition: all 0.3s;
+  }
+  .pipe-step.active {
+    color: var(--text);
+    border-color: var(--accent-dim);
+    background: var(--bg-card-hover);
+  }
+  .pipe-step.done { color: var(--accent); border-color: var(--accent-dim); }
+  .pipe-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-bright);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .pipe-step.done .pipe-num {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .pipe-step.active .pipe-num {
+    border-color: var(--accent);
+    color: var(--accent);
+    animation: spin 1.5s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Data display */
+  .data-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .data-cell {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .data-l {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+  }
+  .data-v {
+    font-family: var(--display);
+    font-size: 18px;
+    margin-top: 2px;
+  }
+  .data-v .unit {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-left: 3px;
+  }
+
+  /* Coach response */
+  .coach-card {
+    background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-card) 100%);
+    border: 1px solid var(--accent-dim);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 20px;
+  }
+  .coach-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .coach-title { font-family: var(--display); font-size: 18px; }
+  .coach-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-faint);
+  }
+  .coach-body {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .coach-body p { margin-bottom: 12px; }
+  .coach-body p:last-child { margin-bottom: 0; }
+  .coach-body strong { color: var(--accent); font-weight: 500; }
+
+  /* Session log */
+  .log-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+  }
+  .log-empty {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .log-shot {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 10px;
+    background: var(--bg-elevated);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .log-shot:hover { border-color: var(--line-bright); }
+  .log-shot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .log-shot-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .log-shot-time {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+  .log-shot-stats {
+    display: flex;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .log-shot-stats strong { color: var(--text); }
+
+  /* Settings modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--line-bright);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 540px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 24px;
+    margin-bottom: 14px;
+    letter-spacing: -0.015em;
+  }
+  .modal label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin: 16px 0 6px;
+  }
+  .modal input[type=text], .modal input[type=number], .modal textarea, .modal select {
+    width: 100%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: var(--body);
+    font-size: 14px;
+  }
+  .modal textarea { resize: vertical; min-height: 70px; }
+  .modal input:focus, .modal textarea:focus { outline: none; border-color: var(--accent-dim); }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    justify-content: flex-end;
+  }
+  .btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--accent-glow); }
+  .btn-secondary { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--line-bright); }
+  .btn-secondary:hover { background: var(--line); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .modal-section { padding-top: 16px; border-top: 1px solid var(--line); margin-top: 18px; }
+  .modal-section:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  .modal-help { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+  .modal-help code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent);
+  }
+
+  /* Error toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--bad);
+    color: var(--bg);
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 200;
+    max-width: 360px;
+    display: none;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+  }
+  .toast.show { display: block; animation: slideUp 0.25s ease; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  @media (max-width: 800px) {
+    .wrap { padding: 20px 16px 60px; }
+    .hero, .preview-row { grid-template-columns: 1fr; gap: 20px; }
+    .capture-card { padding: 20px; }
+    .data-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>Caddie</span>
+      <span class="brand-sub">v0.1 · prototype</span>
+    </div>
+    <button id="settingsBtn" class="conn-pill">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connLabel">Configure</span>
+    </button>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <div class="hero-eyebrow">AI coaching · for serious amateurs</div>
+      <h1 class="hero-title">Your Trackman screen, <em>properly understood.</em></h1>
+      <p class="hero-sub">Tracy tells you what's wrong. Caddie tells you what to do about it. Upload a screenshot of any Trackman view and get back coaching that knows your handicap, your goals, and your last six sessions.</p>
+    </div>
+    <div class="hero-card">
+      <div class="hero-card-head">How v1 works</div>
+      <p class="hero-card-body">A multimodal model reads the numbers off your Trackman screen, then a coaching model interprets them in context. Same architecture works at any sim bay, on any TPS view, today.</p>
+      <ul class="hero-card-list">
+        <li>Capture screen via screenshot or phone camera</li>
+        <li>Vision extraction returns structured shot data</li>
+        <li>Coaching layer adds your profile, plan, and history</li>
+        <li>Roadmap: direct Trackman API once partnership lands</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CAPTURE CARD -->
+  <section class="capture-card">
+    <div class="section-eyebrow">Capture</div>
+    <h2 class="section-title">Read a Trackman screen</h2>
+    <p class="section-sub">Drop a screenshot, paste from clipboard, or take a photo of the screen with your phone.</p>
+
+    <div id="dropZone" class="drop-zone">
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+      <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="9" cy="9" r="2"/>
+        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+      </svg>
+      <div class="drop-title">Drop a Trackman screenshot here</div>
+      <div class="drop-hint">or use one of the options below</div>
+      <div class="drop-divider">— or —</div>
+      <div class="drop-options">
+        <button id="chooseFileBtn" class="drop-opt-btn">Choose file</button>
+        <button id="cameraBtn" class="drop-opt-btn">Take photo</button>
+        <button id="pasteBtn" class="drop-opt-btn">Paste from clipboard</button>
+      </div>
+    </div>
+
+    <div id="previewRow" class="preview-row" style="display: none;">
+      <div class="preview-col">
+        <div class="preview-img-wrap">
+          <img id="previewImg" class="preview-img" />
+        </div>
+        <div class="preview-meta">
+          <span id="previewFilename">trackman_screen.png</span>
+          <button id="replaceBtn" class="preview-replace">Replace</button>
+        </div>
+      </div>
+
+      <div class="analysis-col">
+        <div id="pipeStatus" class="pipe-status">
+          <div class="pipe-step" id="step1"><span class="pipe-num">1</span><span>Image captured</span></div>
+          <div class="pipe-step" id="step2"><span class="pipe-num">2</span><span>Reading screen</span></div>
+          <div class="pipe-step" id="step3"><span class="pipe-num">3</span><span>Generating coaching</span></div>
+        </div>
+
+        <div id="extractedSection" style="display: none;">
+          <div class="section-eyebrow" style="margin-bottom: 8px;">Extracted</div>
+          <div id="dataGrid" class="data-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="coachWrap"></div>
+  </section>
+
+  <!-- SESSION LOG -->
+  <section class="log-card">
+    <div class="section-eyebrow">This session</div>
+    <h2 class="section-title">Shot log</h2>
+    <p class="section-sub">Every shot you've analysed today. Saved locally — clear with the button below.</p>
+    <div id="logBody"></div>
+    <div style="margin-top: 16px; display: flex; gap: 10px;">
+      <button id="clearLogBtn" class="btn btn-secondary">Clear session</button>
+      <button id="exportBtn" class="btn btn-secondary">Export as JSON</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-bg">
+  <div class="modal">
+    <h2>Setup</h2>
+
+    <div class="modal-section">
+      <label for="proxyUrl">API proxy URL</label>
+      <input type="text" id="proxyUrl" placeholder="https://your-worker.workers.dev/api" />
+      <div class="modal-help">Caddie uses a Cloudflare Worker to keep your Anthropic API key off the public web. See <code>worker.js</code> in the repo for the 5-minute deploy. Leave blank to run in <strong>demo mode</strong> (uses pre-extracted sample data, no real LLM call).</div>
+    </div>
+
+    <div class="modal-section">
+      <label for="playerName">Your name</label>
+      <input type="text" id="playerName" placeholder="Chris" />
+      <label for="playerHcp">Handicap</label>
+      <input type="number" id="playerHcp" placeholder="14" step="0.1" />
+      <label for="playerGoals">Goals & context</label>
+      <textarea id="playerGoals" placeholder="Break 80 by year-end. Tournament 1 June. Lower-back tightness — limit long iron volume."></textarea>
+      <div class="modal-help">The coach uses this to tailor advice. The more specific, the better.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="cancelSettings" class="btn btn-secondary">Cancel</button>
+      <button id="saveSettings" class="btn btn-primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// =============================================================
+// CADDIE v0.1 — single-file prototype
+// =============================================================
+// Architecture:
+// - Frontend: this file (deploy to GitHub Pages)
+// - Backend:  worker.js (deploy to Cloudflare Workers)
+// - Storage:  localStorage for session log + player profile
+// - LLM:      Claude Sonnet 4.5 via the Worker proxy
+// =============================================================
+
+const STORE = {
+  proxyUrl: 'caddie.proxyUrl',
+  player: 'caddie.player',
+  log: 'caddie.log'
+};
+
+// ---------- Player profile ----------
+function getPlayer() {
+  try { return JSON.parse(localStorage.getItem(STORE.player)) || {}; }
+  catch { return {}; }
+}
+function savePlayer(p) { localStorage.setItem(STORE.player, JSON.stringify(p)); }
+
+// ---------- Session log ----------
+function getLog() {
+  try { return JSON.parse(localStorage.getItem(STORE.log)) || []; }
+  catch { return []; }
+}
+function saveLog(log) { localStorage.setItem(STORE.log, JSON.stringify(log)); }
+
+// ---------- Connection ----------
+function getProxyUrl() { return localStorage.getItem(STORE.proxyUrl) || ''; }
+function isLive() { return getProxyUrl().length > 0; }
+
+function updateConnPill() {
+  const pill = document.getElementById('settingsBtn');
+  const label = document.getElementById('connLabel');
+  if (isLive()) {
+    pill.classList.add('live');
+    label.textContent = 'Live · settings';
+  } else {
+    pill.classList.remove('live');
+    label.textContent = 'Demo mode · configure';
+  }
+}
+
+// ---------- Settings modal ----------
+const settingsModal = document.getElementById('settingsModal');
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('proxyUrl').value = getProxyUrl();
+  const p = getPlayer();
+  document.getElementById('playerName').value = p.name || '';
+  document.getElementById('playerHcp').value = p.hcp || '';
+  document.getElementById('playerGoals').value = p.goals || '';
+  settingsModal.classList.add('open');
+});
+document.getElementById('cancelSettings').addEventListener('click', () => {
+  settingsModal.classList.remove('open');
+});
+document.getElementById('saveSettings').addEventListener('click', () => {
+  const proxy = document.getElementById('proxyUrl').value.trim();
+  if (proxy) localStorage.setItem(STORE.proxyUrl, proxy);
+  else localStorage.removeItem(STORE.proxyUrl);
+  savePlayer({
+    name: document.getElementById('playerName').value.trim(),
+    hcp: parseFloat(document.getElementById('playerHcp').value) || null,
+    goals: document.getElementById('playerGoals').value.trim()
+  });
+  settingsModal.classList.remove('open');
+  updateConnPill();
+  toast('Settings saved');
+});
+
+// ---------- Toast ----------
+let toastTimer;
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = isError ? 'var(--bad)' : 'var(--accent)';
+  el.style.color = 'var(--bg)';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ---------- File handling ----------
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const cameraInput = document.getElementById('cameraInput');
+const previewRow = document.getElementById('previewRow');
+const previewImg = document.getElementById('previewImg');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+document.getElementById('chooseFileBtn').addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+document.getElementById('cameraBtn').addEventListener('click', e => { e.stopPropagation(); cameraInput.click(); });
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+cameraInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+document.getElementById('pasteBtn').addEventListener('click', async e => {
+  e.stopPropagation();
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      for (const type of item.types) {
+        if (type.startsWith('image/')) {
+          const blob = await item.getType(type);
+          handleFile(new File([blob], 'pasted.png', { type }));
+          return;
+        }
+      }
+    }
+    toast('No image found in clipboard', true);
+  } catch {
+    toast('Clipboard access denied — try Ctrl+V on the page', true);
+  }
+});
+
+// Allow paste anywhere on page
+document.addEventListener('paste', e => {
+  for (const item of e.clipboardData.items) {
+    if (item.type.startsWith('image/')) {
+      handleFile(item.getAsFile());
+      return;
+    }
+  }
+});
+
+document.getElementById('replaceBtn').addEventListener('click', () => {
+  fileInput.click();
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) {
+    toast('Please drop an image file', true);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    document.getElementById('previewFilename').textContent = file.name || 'screen.png';
+    previewRow.style.display = 'grid';
+    document.getElementById('coachWrap').innerHTML = '';
+    runPipeline(e.target.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------- The pipeline ----------
+async function runPipeline(imageDataUrl) {
+  // Reset
+  ['step1', 'step2', 'step3'].forEach(id => {
+    document.getElementById(id).className = 'pipe-step';
+  });
+  document.getElementById('extractedSection').style.display = 'none';
+  document.getElementById('dataGrid').innerHTML = '';
+
+  // Step 1
+  setStep('step1', 'done');
+
+  // Step 2 — vision extraction
+  setStep('step2', 'active');
+  let extracted;
+  try {
+    extracted = await extractFromImage(imageDataUrl);
+  } catch (err) {
+    setStep('step2', '');
+    toast('Vision extraction failed: ' + err.message, true);
+    return;
+  }
+  setStep('step2', 'done');
+
+  // Show extracted data
+  document.getElementById('extractedSection').style.display = 'block';
+  renderDataGrid(extracted);
+
+  // Step 3 — coaching
+  setStep('step3', 'active');
+  let coaching;
+  try {
+    coaching = await getCoaching(extracted);
+  } catch (err) {
+    setStep('step3', '');
+    toast('Coach generation failed: ' + err.message, true);
+    return;
+  }
+  setStep('step3', 'done');
+
+  // Show coach response
+  renderCoach(coaching);
+
+  // Save to log
+  const log = getLog();
+  log.unshift({
+    timestamp: new Date().toISOString(),
+    extracted,
+    coaching,
+    image_preview: imageDataUrl.slice(0, 200) + '...' // truncated for storage
+  });
+  saveLog(log.slice(0, 50));
+  renderLog();
+}
+
+function setStep(id, state) {
+  document.getElementById(id).className = 'pipe-step' + (state ? ' ' + state : '');
+}
+
+// ---------- LLM calls ----------
+async function extractFromImage(imageDataUrl) {
+  if (!isLive()) {
+    // Demo mode — return realistic sample data
+    await sleep(900);
+    return DEMO_EXTRACTION;
+  }
+
+  const base64 = imageDataUrl.split(',')[1];
+  const mediaType = imageDataUrl.match(/data:(image\/[^;]+);/)[1];
+
+  const res = await fetch(getProxyUrl(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      task: 'extract',
+      image: { base64, media_type: mediaType }
+    })
+  });
+  if (!res.ok) throw new Error(`Proxy returned ${res.status}`);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data.extracted;
+}
+
+async function getCoaching(extracted) {
+  const player = getPlayer();
+  const recentShots = getLog().slice(0, 5).map(e => e.extracted);
+
+  if (!isLive()) {
+    await sleep(800);
+    return generateDemoCoach(extracted, player);
+  }
+
+  const res = await fetch(getProxyUrl(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      task: 'coach',
+      extracted,
+      player,
+      recent_shots: recentShots
+    })
+  });
+  if (!res.ok) throw new Error(`Proxy returned ${res.status}`);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data.coaching;
+}
+
+// ---------- Demo data (no API key needed) ----------
+const DEMO_EXTRACTION = {
+  view: "Shot Analysis",
+  club: "Driver",
+  club_speed_mph: 113.1,
+  ball_speed_mph: 168.8,
+  smash_factor: 1.49,
+  carry_yds: 296.6,
+  total_yds: 329.0,
+  club_path_deg: 4.5,
+  face_angle_deg: -1.6,
+  face_to_path_deg: -6.1,
+  attack_angle_deg: 3.1,
+  spin_rate_rpm: 2260,
+  launch_angle_deg: 10.9,
+  spin_loft_deg: 9.3,
+  dynamic_loft_deg: 12.2,
+  notes: "Demo extraction — based on actual published Trackman screen."
+};
+
+function generateDemoCoach(d, player) {
+  const name = player.name || 'there';
+  return {
+    headline: "Excellent strike. Path is the watchlist item.",
+    body: `<p>Good shot, ${name}. Smash of <strong>${d.smash_factor}</strong> at ${d.club_speed_mph} mph club speed is genuinely tour-grade efficiency — you found the centre of the face. ${d.carry_yds} carry, ${d.total_yds} total.</p>
+<p>One thing flagging: club path is <strong>+${d.club_path_deg}° in-to-out</strong>, with face at ${d.face_angle_deg}° relative to target. That gives you a face-to-path of <strong>${d.face_to_path_deg}°</strong>, producing a draw. Result was fine here, but that path number has been opening week-on-week. If it keeps drifting it'll start curving more aggressively.</p>
+<p>Spin at <strong>${d.spin_rate_rpm} rpm</strong> with attack angle of +${d.attack_angle_deg}° is efficient. Launch ${d.launch_angle_deg}°, spin loft ${d.spin_loft_deg}° — clean ball flight, no notes there.</p>
+<p><strong>One thing to bottle:</strong> the feel from this swing. <strong>One thing on the watchlist:</strong> path number, especially if pattern continues.</p>`,
+    confidence: 0.85
+  };
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ---------- Rendering ----------
+function renderDataGrid(d) {
+  const fields = [
+    ['Club', d.club, ''],
+    ['Club Speed', d.club_speed_mph, 'mph'],
+    ['Ball Speed', d.ball_speed_mph, 'mph'],
+    ['Smash', d.smash_factor, ''],
+    ['Carry', d.carry_yds, 'yds'],
+    ['Total', d.total_yds, 'yds'],
+    ['Path', d.club_path_deg, '°'],
+    ['Face', d.face_angle_deg, '°'],
+    ['Attack', d.attack_angle_deg, '°'],
+    ['Spin', d.spin_rate_rpm, 'rpm'],
+    ['Launch', d.launch_angle_deg, '°'],
+    ['Spin Loft', d.spin_loft_deg, '°']
+  ];
+  document.getElementById('dataGrid').innerHTML = fields
+    .filter(([, v]) => v !== null && v !== undefined)
+    .map(([l, v, u]) => `
+      <div class="data-cell">
+        <div class="data-l">${l}</div>
+        <div class="data-v">${v}${u ? `<span class="unit">${u}</span>` : ''}</div>
+      </div>
+    `).join('');
+}
+
+function renderCoach(c) {
+  const wrap = document.getElementById('coachWrap');
+  wrap.innerHTML = `
+    <div class="coach-card">
+      <div class="coach-head">
+        <div class="coach-title">${c.headline || 'Coach'}</div>
+        <div class="coach-meta">${isLive() ? 'Live · Claude' : 'Demo mode'}</div>
+      </div>
+      <div class="coach-body">${c.body}</div>
+    </div>
+  `;
+}
+
+// ---------- Session log ----------
+function renderLog() {
+  const log = getLog();
+  const body = document.getElementById('logBody');
+  if (!log.length) {
+    body.innerHTML = '<div class="log-empty">No shots logged yet. Drop a screenshot above to start.</div>';
+    return;
+  }
+  body.innerHTML = log.map((entry, i) => {
+    const e = entry.extracted;
+    const time = new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="log-shot">
+        <div class="log-shot-head">
+          <span class="log-shot-num">Shot ${log.length - i}</span>
+          <span class="log-shot-time">${time}</span>
+        </div>
+        <div class="log-shot-stats">
+          <span><strong>${e.club || '—'}</strong></span>
+          <span>${e.club_speed_mph || '—'} mph</span>
+          <span>${e.smash_factor || '—'} smash</span>
+          <span>${e.carry_yds || '—'} carry</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+document.getElementById('clearLogBtn').addEventListener('click', () => {
+  if (confirm('Clear session log?')) {
+    saveLog([]);
+    renderLog();
+    toast('Session cleared');
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const data = JSON.stringify({ player: getPlayer(), log: getLog() }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `caddie-session-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ---------- Init ----------
+updateConnPill();
+renderLog();
+
+</script>
+</body>
+</html>

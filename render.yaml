@@ -1,0 +1,17 @@
+# Render Blueprint — auto-configures the service when imported
+# Optional but convenient. If present, Render reads this on first deploy
+# and pre-fills the form for you.
+#
+# You'll still need to set ANTHROPIC_API_KEY manually in the Render
+# dashboard — secrets aren't read from this file for security reasons.
+
+services:
+  - type: web
+    name: caddie-proxy
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false  # must be set manually in dashboard
